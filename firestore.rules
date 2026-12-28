@@ -6,7 +6,7 @@ rules_version = '2';
 //      - key: string (required, trimmed, 1..120 chars)
 //      - key_lower: string (required, == key.lower(), immutable on update, 1..120 chars)
 //      - desc: string (required, non-blank, 1..2000 chars)
-//      - category: string (required, enum: cs | anime | cross | game)
+//      - category: string (required, enum: cs | anime | cross | game | internet)
 //      - cs_part: string (required; non-blank 1..500 chars when category == 'cross', '' otherwise)
 //      - anime_part: string (required; non-blank 1..500 chars when category == 'cross', '' otherwise)
 //      - game_name: string (required; non-blank 1..80 chars when category == 'game', '' otherwise)
@@ -74,7 +74,7 @@ service cloud.firestore {
           && isNonBlankString(data.game_name, 80)
           && data.cs_part is string && data.cs_part.size() == 0
           && data.anime_part is string && data.anime_part.size() == 0)
-        || (data.category in ['cs', 'anime']
+        || (data.category in ['cs', 'anime', 'internet']
           && data.cs_part is string && data.cs_part.size() == 0
           && data.anime_part is string && data.anime_part.size() == 0
           && data.game_name is string && data.game_name.size() == 0);
@@ -96,7 +96,7 @@ service cloud.firestore {
         && isNonBlankString(data.key_lower, 120)
         && data.key_lower == data.key.lower()
         && isNonBlankString(data.desc, 2000)
-        && data.category in ['cs', 'anime', 'cross', 'game']
+        && data.category in ['cs', 'anime', 'cross', 'game', 'internet']
         && isValidCategoryFields(data)
         && isNonBlankString(data.source, 60)
         && data.confirmed is bool

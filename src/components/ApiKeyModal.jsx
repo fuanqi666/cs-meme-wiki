@@ -155,7 +155,7 @@ export default function ApiKeyModal({ onClose, onNotify }) {
               <div>PUT    {origin}/api/memes/:key</div>
               <div>DELETE {origin}/api/memes/:key</div>
               <div style={{ marginTop: 8 }}># AstrBot 免登录只读接口（带缓存与增量同步）</div>
-              <div>GET    {origin}/api/bot/memes?category=cs,anime,cross,game</div>
+              <div>GET    {origin}/api/bot/memes?category=cs,anime,cross,game,internet</div>
               <div>GET    {origin}/api/bot/memes?since=1766890000</div>
             </div>
           </div>

@@ -1,18 +1,19 @@
 # CS 梗百科 (CS Meme Wiki)
 
-一个记录与管理 **CS 热门梗、二次元梗、CS×二次元融合梗、热门游戏黑话** 的全栈 Web 应用，提供移动端自适应界面、Google 登录权限控制、JSON 批量导入导出、面向 Muse 的全功能 REST API，以及面向 QQ 机器人（AstrBot）的高速增量只读接口。
+一个记录与管理 **CS 热门梗、二次元梗、CS×二次元融合梗、热门游戏黑话、互联网热梗** 的全栈 Web 应用，提供移动端自适应界面、Google 登录权限控制、JSON 批量导入导出、面向 Muse 的全功能 REST API，以及面向 QQ 机器人（AstrBot）的高速增量只读接口。
 
 ## 核心特性
 
-- **严格四类分库防混放**：
+- **严格五类分库防混放**：
   - `cs`：CS 梗（选手/战队外号、赛事梗）
   - `anime`：二次元梗（MyGO/Mujica、孤独摇滚、FX 战士久留美等）
   - `cross`：CS × 二次元融合梗（强制拆分 `cs_part` 与 `anime_part` 两个来源字段）
   - `game`：其他游戏热门梗（强制标注 `game_name`，如三角洲行动、无畏契约、原神）
+  - `internet`：互联网梗（全网热梗、流行语、抽象文化与网络名场面）
 - **同名自动去重**：按 `key.trim().toLowerCase()` 生成确定性 SHA-256 文档 ID（`m_<32hex>`），前后端与 Firestore 安全规则三层防重，重复提交时即时提示已有解释并支持切换更新。
 - **访客只读 / 仅管理员与 Muse 可写**：基于 Firebase Auth（Google Sign-In）与原生 Firestore Enterprise 数据库，访客与普通登录用户均为只读浏览（普通登录用户可给梗投票热度，每人每条限 1 票），仅管理员账号与持有 API Key 的 Muse 可新增、编辑、删除及批量导入梗条目。
 - **Muse REST API**：`GET/POST/PUT/DELETE /api/memes`，支持 API Key 鉴权（服务端仅存单向 SHA-256 哈希，前端零硬编码），成功响应固定返回标准 JSON 数组，方便批量导入导出。
-- **AstrBot 增量同步接口**：`GET /api/bot/memes?category=cs,anime,cross,game&since=<timestamp>`，免登录只读，自动拼接融合梗来源与游戏名前缀，自带服务端缓存与 `Cache-Control` / `ETag` 缓存头。
+- **AstrBot 增量同步接口**：`GET /api/bot/memes?category=cs,anime,cross,game,internet&since=<timestamp>`，免登录只读，自动拼接融合梗来源与游戏名前缀，自带服务端缓存与 `Cache-Control` / `ETag` 缓存头。
 
 ## 目录结构
 
@@ -20,7 +21,7 @@
 ├── server.js                          # Express 后端（Muse API、AstrBot API、热度事务、托管前端）
 ├── shared/memeSchema.js               # 前后端共享校验逻辑、SHA-256 去重 ID 与机器人拼接规则
 ├── src/
-│   ├── App.jsx                        # 主界面（搜索、四类筛选、游戏子筛选、热度/时间排序）
+│   ├── App.jsx                        # 主界面（搜索、五类筛选、游戏子筛选、热度/时间排序）
 │   ├── firebase.js                    # Firebase Web SDK 初始化与结构化错误处理
 │   ├── index.css                      # 响应式现代 UI 样式
 │   └── components/

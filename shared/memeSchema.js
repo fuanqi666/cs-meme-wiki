@@ -1,4 +1,4 @@
-export const VALID_CATEGORIES = ['cs', 'anime', 'cross', 'game'];
+export const VALID_CATEGORIES = ['cs', 'anime', 'cross', 'game', 'internet'];
 
 export const CATEGORY_META = {
   cs: {
@@ -24,6 +24,12 @@ export const CATEGORY_META = {
     label: '游戏热门梗',
     shortLabel: '游戏梗',
     description: '三角洲行动、无畏契约、原神等黑话与热梗',
+  },
+  internet: {
+    id: 'internet',
+    label: '互联网梗',
+    shortLabel: '互联网',
+    description: '全网热梗、流行语、抽象文化与网络名场面',
   },
 };
 

@@ -22,6 +22,8 @@
   --cross-fg: #1e40af;
   --game-bg: #d1fae5;
   --game-fg: #065f46;
+  --internet-bg: #e0f2fe;
+  --internet-fg: #075985;
 
   --warn-bg: #fff7ed;
   --warn-border: #fed7aa;
@@ -636,6 +638,11 @@ a {
   color: var(--game-fg);
 }
 
+.cat-badge.cat-internet {
+  background: var(--internet-bg);
+  color: var(--internet-fg);
+}
+
 .game-tag {
   display: inline-flex;
   align-items: center;
@@ -951,7 +958,7 @@ a {
 
 .cat-picker {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 6px;
 }
 
@@ -1229,7 +1236,7 @@ a {
   }
 
   .cat-picker {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .two-col {

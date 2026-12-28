@@ -131,7 +131,7 @@ export default function ImportExportModal({
       const toCreate = [];
       const toUpdate = [];
       const blockedExisting = [];
-      const byCategory = { cs: 0, anime: 0, cross: 0, game: 0 };
+      const byCategory = { cs: 0, anime: 0, cross: 0, game: 0, internet: 0 };
 
       for (const item of deduped.values()) {
         byCategory[item.category] = (byCategory[item.category] || 0) + 1;
@@ -308,7 +308,7 @@ export default function ImportExportModal({
                 点击选择或拖拽 JSON 文件到此处
               </div>
               <div style={{ fontSize: 12.5, color: '#71717a', marginTop: 4 }}>
-                支持数组格式 <code>[{`{key, desc, category, ...}`}]</code> 或按四类分组的对象格式（自动按梗名去重）
+                支持数组格式 <code>[{`{key, desc, category, ...}`}]</code> 或按五类分组的对象格式（自动按梗名去重）
               </div>
               <input
                 ref={fileInputRef}
