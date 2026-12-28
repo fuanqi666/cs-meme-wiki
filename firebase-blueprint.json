@@ -2,7 +2,7 @@
   "entities": {
     "Meme": {
       "title": "Meme Entry",
-      "description": "A categorized CS, anime, CSxAnime crossover, game, or group meme entry.",
+      "description": "A categorized CS, anime, CSxAnime crossover, or game meme entry.",
       "type": "object",
       "properties": {
         "key": {
@@ -25,8 +25,8 @@
         },
         "category": {
           "type": "string",
-          "description": "Strict category: cs, anime, cross, game, or group",
-          "enum": ["cs", "anime", "cross", "game", "group"]
+          "description": "Strict category: cs, anime, cross, or game",
+          "enum": ["cs", "anime", "cross", "game"]
         },
         "cs_part": {
           "type": "string",

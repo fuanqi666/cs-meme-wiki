@@ -185,7 +185,7 @@ export default function App() {
   }, [memes]);
 
   const categoryCounts = useMemo(() => {
-    const counts = { all: memes.length, cs: 0, anime: 0, cross: 0, game: 0, group: 0 };
+    const counts = { all: memes.length, cs: 0, anime: 0, cross: 0, game: 0 };
     memes.forEach((m) => {
       if (counts[m.category] !== undefined) counts[m.category] += 1;
     });
@@ -465,7 +465,7 @@ export default function App() {
                 <span className="count-pill">{memes.length}</span>
               </h1>
               <p className="brand-sub">
-                CS · 二次元 · 融合梗 · 热门游戏黑话 · 群内词典
+                CS · 二次元 · 融合梗 · 热门游戏黑话词典
               </p>
             </div>
           </div>
@@ -802,7 +802,7 @@ export default function App() {
 
       <footer className="site-footer">
         <div className="site-footer-inner">
-          <span>CS 梗百科 · 严格五类分库防混放，同名自动去重</span>
+          <span>CS 梗百科 · 严格四类分库防混放，同名自动去重</span>
           <span>未确认条目均标注「待确认」，仅供讨论参考</span>
         </div>
       </footer>

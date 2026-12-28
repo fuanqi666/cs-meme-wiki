@@ -6,7 +6,7 @@ rules_version = '2';
 //      - key: string (required, trimmed, 1..120 chars)
 //      - key_lower: string (required, == key.lower(), immutable on update, 1..120 chars)
 //      - desc: string (required, non-blank, 1..2000 chars)
-//      - category: string (required, enum: cs | anime | cross | game | group)
+//      - category: string (required, enum: cs | anime | cross | game)
 //      - cs_part: string (required; non-blank 1..500 chars when category == 'cross', '' otherwise)
 //      - anime_part: string (required; non-blank 1..500 chars when category == 'cross', '' otherwise)
 //      - game_name: string (required; non-blank 1..80 chars when category == 'game', '' otherwise)
@@ -16,7 +16,7 @@ rules_version = '2';
 //      - created_at: string (required, immutable on update, strict ISO 8601 UTC 19..35 chars)
 //      - updated_at: string (required, strict ISO 8601 UTC 19..35 chars)
 //      - updated_at_ms: int (required, request.time.toMillis() - 300000 <= val <= request.time.toMillis() + 300000)
-//      - owner_id: string (required, immutable on update, non-blank 1..128 chars)
+//      - owner_id: string (required, immutable on update, non-blank 1..128 chars; in [request.auth.uid, 'muse-api'] on create)
 //      - updated_by: string (required, non-blank 1..128 chars; == request.auth.uid on client writes)
 // 2. Collection meme_votes (ID: "{memeId}_{uid}", server-managed heat vote records)
 //    fields:
@@ -74,7 +74,7 @@ service cloud.firestore {
           && isNonBlankString(data.game_name, 80)
           && data.cs_part is string && data.cs_part.size() == 0
           && data.anime_part is string && data.anime_part.size() == 0)
-        || (data.category in ['cs', 'anime', 'group']
+        || (data.category in ['cs', 'anime']
           && data.cs_part is string && data.cs_part.size() == 0
           && data.anime_part is string && data.anime_part.size() == 0
           && data.game_name is string && data.game_name.size() == 0);
@@ -96,7 +96,7 @@ service cloud.firestore {
         && isNonBlankString(data.key_lower, 120)
         && data.key_lower == data.key.lower()
         && isNonBlankString(data.desc, 2000)
-        && data.category in ['cs', 'anime', 'cross', 'game', 'group']
+        && data.category in ['cs', 'anime', 'cross', 'game']
         && isValidCategoryFields(data)
         && isNonBlankString(data.source, 60)
         && data.confirmed is bool
@@ -116,6 +116,7 @@ service cloud.firestore {
       allow create: if isAdmin()
         && isValidMeme(request.resource.data)
         && matchesDeterministicMemeId(memeId, request.resource.data.key_lower)
+        && request.resource.data.owner_id in [request.auth.uid, 'muse-api']
         && request.resource.data.updated_by == request.auth.uid;
 
       allow update: if isAdmin()
