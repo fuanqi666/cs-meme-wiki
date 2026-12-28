@@ -1,0 +1,147 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// 1. Collection memes (ID: deterministic "m_" + 32-char lowercase hex sha256 of key_lower)
+//    fields:
+//      - key: string (required, trimmed, 1..120 chars)
+//      - key_lower: string (required, == key.lower(), immutable on update, 1..120 chars)
+//      - desc: string (required, non-blank, 1..2000 chars)
+//      - category: string (required, enum: cs | anime | cross | game | group)
+//      - cs_part: string (required; non-blank 1..500 chars when category == 'cross', '' otherwise)
+//      - anime_part: string (required; non-blank 1..500 chars when category == 'cross', '' otherwise)
+//      - game_name: string (required; non-blank 1..80 chars when category == 'game', '' otherwise)
+//      - source: string (required, non-blank, 1..60 chars)
+//      - confirmed: bool (required)
+//      - heat: int (required, 0..10000000; 0 on non-admin create, immutable on non-admin update; toggled via backend)
+//      - created_at: string (required, immutable, strict ISO 8601 UTC 19..30 chars)
+//      - updated_at: string (required, strict ISO 8601 UTC 19..30 chars)
+//      - updated_at_ms: int (required, 0 <= val <= request.time.toMillis() + 300000)
+//      - owner_id: string (required, immutable on update, non-blank 1..128 chars; == request.auth.uid on non-admin create)
+//      - updated_by: string (required, non-blank 1..128 chars; == request.auth.uid on client create/update)
+// 2. Collection meme_votes (ID: "{memeId}_{uid}", server-managed heat vote records)
+//    fields:
+//      - meme_id: string (required, 1..64 chars)
+//      - uid: string (required, 1..128 chars)
+//      - created_at: string (required, ISO 8601 string)
+//
+// Access Matrix:
+// - memes:
+//     get, list: public (visitors are read-only; no PII stored in memes)
+//     create: authenticated users with deterministic SHA-256 memeId bound to key_lower;
+//             regular users require owner_id == request.auth.uid && heat == 0;
+//             verified primary admin may preserve owner_id and heat (for rename/import curation)
+//     update: owner (immutable owner_id, created_at, key_lower, heat) or primary admin (immutable owner_id, created_at, key_lower)
+//     delete: owner or primary admin
+// - meme_votes:
+//     get, list: authenticated voter only (resource.data.uid == request.auth.uid)
+//     create, update, delete: denied to clients (server-only via Firebase Admin SDK transaction)
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated()
+        && request.auth.token.get('email', '') == 'your-admin-email@example.com'
+        && request.auth.token.get('email_verified', false) == true;
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isNonBlankString(val, maxLen) {
+      return val is string
+        && val.size() <= maxLen
+        && val.trim().size() >= 1;
+    }
+
+    function isValidIsoString(val) {
+      return val is string
+        && val.size() >= 19
+        && val.size() <= 35
+        && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]{1,3})?(Z|[+-][0-9]{2}:[0-9]{2})$');
+    }
+
+    function matchesDeterministicMemeId(memeId, keyLower) {
+      return memeId == 'm_' + hashing.sha256(keyLower).toHexString().lower()[0:32];
+    }
+
+    function isValidCategoryFields(data) {
+      return (data.category == 'cross'
+          && isNonBlankString(data.cs_part, 500)
+          && isNonBlankString(data.anime_part, 500)
+          && data.game_name is string && data.game_name.size() == 0)
+        || (data.category == 'game'
+          && isNonBlankString(data.game_name, 80)
+          && data.cs_part is string && data.cs_part.size() == 0
+          && data.anime_part is string && data.anime_part.size() == 0)
+        || (data.category in ['cs', 'anime', 'group']
+          && data.cs_part is string && data.cs_part.size() == 0
+          && data.anime_part is string && data.anime_part.size() == 0
+          && data.game_name is string && data.game_name.size() == 0);
+    }
+
+    function isValidMeme(data) {
+      return data.keys().hasAll([
+          'key', 'key_lower', 'desc', 'category', 'cs_part', 'anime_part',
+          'game_name', 'source', 'confirmed', 'heat', 'created_at',
+          'updated_at', 'updated_at_ms', 'owner_id', 'updated_by'
+        ])
+        && data.keys().hasOnly([
+          'key', 'key_lower', 'desc', 'category', 'cs_part', 'anime_part',
+          'game_name', 'source', 'confirmed', 'heat', 'created_at',
+          'updated_at', 'updated_at_ms', 'owner_id', 'updated_by'
+        ])
+        && isNonBlankString(data.key, 120)
+        && data.key == data.key.trim()
+        && isNonBlankString(data.key_lower, 120)
+        && data.key_lower == data.key.lower()
+        && isNonBlankString(data.desc, 2000)
+        && data.category in ['cs', 'anime', 'cross', 'game', 'group']
+        && isValidCategoryFields(data)
+        && isNonBlankString(data.source, 60)
+        && data.confirmed is bool
+        && data.heat is int && data.heat >= 0 && data.heat <= 10000000
+        && isValidIsoString(data.created_at)
+        && isValidIsoString(data.updated_at)
+        && data.updated_at_ms is int
+        && data.updated_at_ms >= 0
+        && data.updated_at_ms <= request.time.toMillis() + 300000
+        && isNonBlankString(data.owner_id, 128)
+        && isNonBlankString(data.updated_by, 128);
+    }
+
+    match /memes/{memeId} {
+      allow get, list: if true;
+
+      allow create: if isAuthenticated()
+        && isValidMeme(request.resource.data)
+        && matchesDeterministicMemeId(memeId, request.resource.data.key_lower)
+        && request.resource.data.updated_by == request.auth.uid
+        && (isAdmin() || (request.resource.data.owner_id == request.auth.uid && request.resource.data.heat == 0));
+
+      allow update: if isAuthenticated()
+        && isValidMeme(request.resource.data)
+        && matchesDeterministicMemeId(memeId, request.resource.data.key_lower)
+        && areImmutableFieldsUnchanged(['owner_id', 'created_at', 'key_lower'])
+        && request.resource.data.updated_by == request.auth.uid
+        && (isAdmin() || (resource.data.get('owner_id', '') == request.auth.uid && areImmutableFieldsUnchanged(['heat'])));
+
+      allow delete: if isAuthenticated()
+        && (isAdmin() || resource.data.get('owner_id', '') == request.auth.uid);
+    }
+
+    match /meme_votes/{voteId} {
+      allow get, list: if isAuthenticated()
+        && resource.data.uid == request.auth.uid;
+      allow create, update, delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

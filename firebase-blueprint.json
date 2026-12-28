@@ -1,0 +1,141 @@
+{
+  "entities": {
+    "Meme": {
+      "title": "Meme Entry",
+      "description": "A categorized CS, anime, CSxAnime crossover, game, or group meme entry.",
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string",
+          "description": "Unique meme name or catchphrase",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "key_lower": {
+          "type": "string",
+          "description": "Lowercase trimmed key used for case-insensitive deduplication",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "desc": {
+          "type": "string",
+          "description": "Concise explanation and origin of the meme",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "category": {
+          "type": "string",
+          "description": "Strict category: cs, anime, cross, game, or group",
+          "enum": ["cs", "anime", "cross", "game", "group"]
+        },
+        "cs_part": {
+          "type": "string",
+          "description": "CS origin part (required non-empty for cross category, empty string otherwise)",
+          "maxLength": 500
+        },
+        "anime_part": {
+          "type": "string",
+          "description": "Anime origin part (required non-empty for cross category, empty string otherwise)",
+          "maxLength": 500
+        },
+        "game_name": {
+          "type": "string",
+          "description": "Game title (required non-empty for game category, empty string otherwise)",
+          "maxLength": 80
+        },
+        "source": {
+          "type": "string",
+          "description": "Origin source label (e.g. 小黑盒, 完美梗百科, 用户教的, 社区)",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "confirmed": {
+          "type": "boolean",
+          "description": "Whether the meme explanation has been verified; unconfirmed items are tagged 待确认"
+        },
+        "heat": {
+          "type": "integer",
+          "description": "Popularity score incremented/toggled via verified backend vote transaction",
+          "minimum": 0,
+          "maximum": 10000000
+        },
+        "created_at": {
+          "type": "string",
+          "description": "ISO 8601 UTC creation timestamp",
+          "maxLength": 40
+        },
+        "updated_at": {
+          "type": "string",
+          "description": "ISO 8601 UTC last update timestamp",
+          "maxLength": 40
+        },
+        "updated_at_ms": {
+          "type": "integer",
+          "description": "Unix epoch milliseconds of last update for incremental sync",
+          "minimum": 0
+        },
+        "owner_id": {
+          "type": "string",
+          "description": "Creator Firebase UID or api identifier",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "updated_by": {
+          "type": "string",
+          "description": "Last editor Firebase UID or api identifier",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "key",
+        "key_lower",
+        "desc",
+        "category",
+        "cs_part",
+        "anime_part",
+        "game_name",
+        "source",
+        "confirmed",
+        "heat",
+        "created_at",
+        "updated_at",
+        "updated_at_ms",
+        "owner_id",
+        "updated_by"
+      ]
+    },
+    "MemeVote": {
+      "title": "Meme Heat Vote",
+      "description": "Server-managed per-user heat vote record preventing duplicate heat inflation.",
+      "type": "object",
+      "properties": {
+        "meme_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "created_at": {
+          "type": "string",
+          "maxLength": 40
+        }
+      },
+      "required": ["meme_id", "uid", "created_at"]
+    }
+  },
+  "firestore": {
+    "/memes/{memeId}": {
+      "schema": "Meme",
+      "description": "Publicly readable meme entries writable only by authenticated owners/admin (and server API)."
+    },
+    "/meme_votes/{voteId}": {
+      "schema": "MemeVote",
+      "description": "Per-user heat vote records readable by the voter and mutated strictly by the backend."
+    }
+  }
+}
