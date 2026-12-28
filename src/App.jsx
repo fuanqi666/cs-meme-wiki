@@ -264,11 +264,7 @@ export default function App() {
   );
 
   const canEditMeme = useCallback(
-    (meme) => {
-      if (!user || !meme) return false;
-      if (isAdmin) return true;
-      return meme.owner_id === user.uid;
-    },
+    (meme) => Boolean(user && isAdmin && meme),
     [user, isAdmin]
   );
 
@@ -307,19 +303,13 @@ export default function App() {
   async function handleSaveMeme({ mode, previousDocId, existing, payload }) {
     const activeUser = await ensureSignedIn();
     if (!activeUser) {
-      throw new Error('请先使用 Google 账号登录后再保存');
+      throw new Error('请先使用管理员 Google 账号登录后再保存');
+    }
+    if (!isAdmin) {
+      throw new Error('仅管理员账号可新增或修改梗条目');
     }
 
-    const safePayload = {
-      ...payload,
-      heat: isAdmin
-        ? Number(payload.heat || 0)
-        : mode === 'edit' && existing
-          ? Number(existing.heat || 0)
-          : 0,
-    };
-
-    const built = validateAndBuildMeme(safePayload, {
+    const built = validateAndBuildMeme(payload, {
       existing: mode === 'edit' ? existing : null,
       actorId: activeUser.uid,
       now: new Date(),
@@ -350,7 +340,7 @@ export default function App() {
       } catch {
         // Logged in structured JSON format
       }
-      throw new Error('保存被权限拒绝或网络异常，请确认已登录且拥有该条目编辑权限');
+      throw new Error('保存被权限拒绝或网络异常，请确认当前已使用管理员账号登录');
     } finally {
       setSaving(false);
     }
@@ -358,7 +348,10 @@ export default function App() {
 
   async function handleDeleteMeme(meme) {
     const activeUser = await ensureSignedIn();
-    if (!activeUser) return;
+    if (!activeUser || !isAdmin) {
+      showToast('仅管理员账号可删除梗条目');
+      return;
+    }
     if (!window.confirm(`确定要删除梗「${meme.key}」吗？删除后无法恢复。`)) {
       return;
     }
@@ -371,7 +364,7 @@ export default function App() {
       } catch {
         // Logged
       }
-      showToast('删除失败：仅条目作者或管理员可删除');
+      showToast('删除失败：仅管理员账号可删除');
     }
   }
 
@@ -416,7 +409,10 @@ export default function App() {
   async function handleBatchImport(itemsToWrite, onProgress) {
     const activeUser = await ensureSignedIn();
     if (!activeUser) {
-      throw new Error('请先使用 Google 账号登录后再执行批量导入');
+      throw new Error('请先使用管理员 Google 账号登录后再执行批量导入');
+    }
+    if (!isAdmin) {
+      throw new Error('仅管理员账号可执行批量导入');
     }
 
     const now = new Date();
@@ -427,15 +423,7 @@ export default function App() {
       const slice = itemsToWrite.slice(i, i + 400);
       const batch = writeBatch(db);
       for (const item of slice) {
-        const rawWithSafeHeat = {
-          ...item.raw,
-          heat: isAdmin
-            ? item.raw?.heat
-            : item.existing
-              ? Number(item.existing.heat || 0)
-              : 0,
-        };
-        const built = validateAndBuildMeme(rawWithSafeHeat, {
+        const built = validateAndBuildMeme(item.raw, {
           existing: item.existing || null,
           actorId: activeUser.uid,
           now,
@@ -452,7 +440,7 @@ export default function App() {
         } catch {
           // Logged
         }
-        throw new Error('批量写入失败，请确认登录状态与字段格式');
+        throw new Error('批量写入失败，请确认管理员登录状态与字段格式');
       }
       done += slice.length;
       onProgress?.(done, total);
@@ -484,37 +472,39 @@ export default function App() {
 
           <div className="topbar-actions">
             {isAdmin && (
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => setShowApiKey(true)}
-                id="btn-api-key"
-                title="管理 Muse API 密钥与接口速查"
-              >
-                <KeyRound size={15} />
-                <span className="hide-mobile">API 密钥</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => setShowApiKey(true)}
+                  id="btn-api-key"
+                  title="管理 Muse API 密钥与接口速查"
+                >
+                  <KeyRound size={15} />
+                  <span className="hide-mobile">API 密钥</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => setShowImportExport(true)}
+                  id="btn-import-export"
+                >
+                  <FileUp size={15} />
+                  <span className="hide-mobile">导入 / 导出</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => setModalState({ mode: 'create', meme: null })}
+                  id="btn-add-meme"
+                >
+                  <Plus size={15} />
+                  <span>新增梗</span>
+                </button>
+              </>
             )}
-
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => setShowImportExport(true)}
-              id="btn-import-export"
-            >
-              <FileUp size={15} />
-              <span className="hide-mobile">导入 / 导出</span>
-            </button>
-
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => setModalState({ mode: 'create', meme: null })}
-              id="btn-add-meme"
-            >
-              <Plus size={15} />
-              <span>新增梗</span>
-            </button>
 
             {authReady && user ? (
               <div className="user-chip">
@@ -714,9 +704,11 @@ export default function App() {
                     : ''
                 }`}
           </span>
-          {!user && authReady && (
+          {authReady && !isAdmin && (
             <span className="readonly-hint">
-              访客只读模式 · 登录 Google 账号后可增删改与导入
+              {user
+                ? '只读模式 · 仅管理员与 Muse API 可增删改（当前账号可投票热度）'
+                : '访客只读模式 · 仅管理员登录或 Muse API 可增删改'}
             </span>
           )}
         </div>
@@ -733,7 +725,9 @@ export default function App() {
             <h3>{memes.length === 0 ? '词典还没有条目' : '没有匹配的梗条目'}</h3>
             <p>
               {memes.length === 0
-                ? '你可以点击下方按钮收录第一条梗，或通过 JSON 批量导入现有词库。'
+                ? isAdmin
+                  ? '你可以点击下方按钮收录第一条梗，或通过 JSON 批量导入现有词库。'
+                  : '词典暂未收录条目，等待管理员或 Muse 导入更新。'
                 : '试试更换搜索关键词、切换分类或放宽确认状态筛选。'}
             </p>
             <div className="empty-actions">
@@ -751,22 +745,26 @@ export default function App() {
                   重置全部筛选
                 </button>
               )}
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => setModalState({ mode: 'create', meme: null })}
-              >
-                <Plus size={15} />
-                收录新梗
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => setShowImportExport(true)}
-              >
-                <FileUp size={15} />
-                JSON 批量导入
-              </button>
+              {isAdmin && (
+                <>
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => setModalState({ mode: 'create', meme: null })}
+                  >
+                    <Plus size={15} />
+                    收录新梗
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => setShowImportExport(true)}
+                  >
+                    <FileUp size={15} />
+                    JSON 批量导入
+                  </button>
+                </>
+              )}
             </div>
           </div>
         ) : (

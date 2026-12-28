@@ -11,7 +11,7 @@
   - `game`：其他游戏热门梗（强制标注 `game_name`，如三角洲行动、无畏契约、原神）
   - `group`：群内梗
 - **同名自动去重**：按 `key.trim().toLowerCase()` 生成确定性 SHA-256 文档 ID（`m_<32hex>`），前后端与 Firestore 安全规则三层防重，重复提交时即时提示已有解释并支持切换更新。
-- **访客只读 / 登录可编辑**：基于 Firebase Auth（Google Sign-In）与原生 Firestore Enterprise 数据库，访客只读浏览与检索，登录用户可增删改、批量导入及热度投票（每人每条限投一次）。
+- **访客只读 / 仅管理员与 Muse 可写**：基于 Firebase Auth（Google Sign-In）与原生 Firestore Enterprise 数据库，访客与普通登录用户均为只读浏览（普通登录用户可给梗投票热度，每人每条限 1 票），仅管理员账号与持有 API Key 的 Muse 可新增、编辑、删除及批量导入梗条目。
 - **Muse REST API**：`GET/POST/PUT/DELETE /api/memes`，支持 API Key 鉴权（服务端仅存单向 SHA-256 哈希，前端零硬编码），成功响应固定返回标准 JSON 数组，方便批量导入导出。
 - **AstrBot 增量同步接口**：`GET /api/bot/memes?category=cs,anime,cross,game&since=<timestamp>`，免登录只读，自动拼接融合梗来源与游戏名前缀，自带服务端缓存与 `Cache-Control` / `ETag` 缓存头。
 
